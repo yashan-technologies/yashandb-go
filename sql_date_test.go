@@ -57,12 +57,16 @@ func TestTime(t *testing.T) {
 
 func testTime(t *sqlTest) {
 	// TIME；取值范围：00:00:00.000000 ~ 23:59:59.999999；精度: 微秒
-	// TIME 存墙上时间字面量，读回按连接时区（默认 time.Local）解释
+	// TIME 存墙上时间字面量，读回按连接时区（默认 time.Local）解释、年份固定为 0；
+	// 绑定需使用合法年份（服务端要求 year ∈ [1,9999]），故写入用 year 1，期望读回为 year 0
 	si := sqlGenInfo{}
 	t.sqlGenInfo = &si
 	t1, _ := time.ParseInLocation(_TimeFormat, "00:00:00.000000", time.Local)
 	t2, _ := time.ParseInLocation(_TimeFormat, "23:59:59.999999", time.Local)
 	t3, _ := time.ParseInLocation(_TimeFormat, "12:01:10.121212", time.Local)
+	toBind := func(tt time.Time) time.Time {
+		return time.Date(1, 1, 1, tt.Hour(), tt.Minute(), tt.Second(), tt.Nanosecond(), tt.Location())
+	}
 	si = sqlGenInfo{
 		tableName: "test_time",
 		columnNameType: [][2]string{
@@ -70,9 +74,9 @@ func testTime(t *sqlTest) {
 			{"c2", "TIME"},
 		},
 		execArgs: [][]interface{}{
-			{1, t1},
-			{2, t2},
-			{3, t3},
+			{1, toBind(t1)},
+			{2, toBind(t2)},
+			{3, toBind(t3)},
 		},
 		queryResult: [][]interface{}{
 			{int32(1), t1},

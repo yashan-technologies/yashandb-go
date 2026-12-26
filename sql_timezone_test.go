@@ -16,10 +16,12 @@ func TestTimezoneDefault(t *testing.T) {
 
 func testTimezoneDefault(st *sqlTest) {
 	// 默认（省略 timezone / auto）：读回按进程本地时区解释
+	// TIME 读回年份固定为 0；绑定需合法年份（服务端要求 year ∈ [1,9999]），写入用 year 1
 	si := sqlGenInfo{}
 	st.sqlGenInfo = &si
 	t1 := time.Date(2024, 6, 15, 10, 30, 45, 0, time.Local)
 	t2 := time.Date(0, 1, 1, 12, 34, 56, 123456000, time.Local)
+	t2Bind := time.Date(1, 1, 1, 12, 34, 56, 123456000, time.Local)
 	t3 := time.Date(2024, 6, 15, 10, 30, 45, 123456000, time.Local)
 	si = sqlGenInfo{
 		tableName: "test_timezone_default",
@@ -30,7 +32,7 @@ func testTimezoneDefault(st *sqlTest) {
 			{"c4", "TIMESTAMP"},
 		},
 		execArgs: [][]interface{}{
-			{1, t1, t2, t3},
+			{1, t1, t2Bind, t3},
 		},
 		queryResult: [][]interface{}{
 			{int32(1), t1, t2, t3},
@@ -48,11 +50,13 @@ func TestTimezoneFixedOffset(t *testing.T) {
 
 func testTimezoneFixedOffset(st *sqlTest) {
 	// timezone=+05:30：读回按固定偏移 +05:30 解释（纯客户端行为）
+	// TIME 读回年份固定为 0；绑定需合法年份（服务端要求 year ∈ [1,9999]），写入用 year 1
 	loc := time.FixedZone("+05:30", 5*3600+30*60)
 	si := sqlGenInfo{}
 	st.sqlGenInfo = &si
 	t1 := time.Date(2024, 6, 15, 10, 30, 45, 0, loc)
 	t2 := time.Date(0, 1, 1, 12, 34, 56, 123456000, loc)
+	t2Bind := time.Date(1, 1, 1, 12, 34, 56, 123456000, loc)
 	t3 := time.Date(2024, 6, 15, 10, 30, 45, 123456000, loc)
 	si = sqlGenInfo{
 		tableName: "test_timezone_fixed",
@@ -63,7 +67,7 @@ func testTimezoneFixedOffset(st *sqlTest) {
 			{"c4", "TIMESTAMP"},
 		},
 		execArgs: [][]interface{}{
-			{1, t1, t2, t3},
+			{1, t1, t2Bind, t3},
 		},
 		queryResult: [][]interface{}{
 			{int32(1), t1, t2, t3},
